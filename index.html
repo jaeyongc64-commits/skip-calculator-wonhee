@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WAVE DOMINO SYSTEM</title>
+    <style>
+        :root {
+            --bg-main: #0a0c14;
+            --bg-card: #141829;
+            --bg-input: #0d0f1a;
+            --text-main: #f1f3f9;
+            --text-muted: #6b779c;
+            --primary: #00f0ff;
+            --primary-glow: rgba(0, 240, 255, 0.25);
+            --success: #00ff66;
+            --danger: #ff3366;
+            --warning: #ffaa00;
+            --panel-glow: var(--primary-glow);
+            --panel-color: var(--primary);
+        }
+
+        body { 
+            font-family: '-apple-system', BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-main); 
+            color: var(--text-main); 
+            padding: 40px 20px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        /* 게임 대시보드 레이아웃 */
+        .game-layout {
+            display: flex;
+            gap: 24px;
+            width: 100%;
+            max-width: 840px;
+            flex-wrap: wrap;
+        }
+
+        /* 좌측: 캐릭터 초상화 패널 */
+        .profile-panel {
+            flex: 1;
+            min-width: 260px;
+            background: var(--bg-card);
+            border-radius: 24px;
+            border: 2px solid var(--panel-color);
+            box-shadow: 0 0 20px var(--panel-glow);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        .portrait-frame {
+            width: 100%;
+            aspect-ratio: 3/4;
+            background: #1a1e36;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            position: relative;
+        }
+
+        .portrait-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 게임 UI 텍스트 감성 */
+        .operator-tag {
+            margin-top: 16px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: var(--panel-color);
+            text-transform: uppercase;
+        }
+
+        .operator-name {
+            font-size: 20px;
+            font-weight: 800;
+            margin: 4px 0 12px 0;
+            letter-spacing: -0.5px;
+        }
+
+        .status-badge {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 16px;
+            border-radius: 30px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            color: var(--text-muted);
+        }
+
+        /* 우측: 연산 컨트롤 패널 */
+        .control-panel { 
+            flex: 1.6;
+            min-width: 320px;
+            background: var(--bg-card); 
+            padding: 32px; 
+            border-radius: 24px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4); 
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-sizing: border-box;
+        }
+
+        /* 탭 메뉴 */
+        .tab-menu { 
+            display: flex; 
+            background: var(--bg-input); 
+            padding: 6px; 
+            border-radius: 14px; 
+            margin-bottom: 24px; 
+        }
+
+        .tab-btn { 
+            flex: 1; padding: 12px; background: none; color: var(--text-muted); 
+            border: none; border-radius: 10px; font-size: 14px; font-weight: 700; 
+            cursor: pointer; transition: all 0.2s; 
+        }
+
+        .tab-btn.active { 
+            background: var(--bg-card); color: var(--primary); 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        /* 입력 폼 */
+        .input-group { margin-bottom: 20px; }
+        .input-group label { 
+            display: block; margin-bottom: 8px; font-weight: 700; 
+            font-size: 12px; color: var(--text-muted); letter-spacing: 0.5px;
+        }
+        
+        .input-group input { 
+            width: 100%; padding: 16px; box-sizing: border-box; 
+            border: 2px solid transparent; border-radius: 14px; 
+            font-size: 16px; font-weight: 600; background: var(--bg-input); 
+            color: #ffffff; transition: all 0.2s; 
+        }
+
+        .input-group input:focus { 
+            outline: none; border-color: var(--primary); 
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .action-btn { 
+            width: 100%; padding: 18px; color: #000; border: none; border-radius: 14px; 
+            font-size: 15px; cursor: pointer; font-weight: 800; letter-spacing: 1px;
+            background: linear-gradient(135deg, var(--primary), #00b8ff); 
+            box-shadow: 0 8px 24px rgba(0, 240, 255, 0.2); transition: all 0.2s; 
+        }
+
+        .action-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0, 240, 255, 0.35); }
+
+        /* 결과 창 */
+        .result-box { 
+            margin-top: 24px; padding: 20px; border-radius: 16px; 
+            background-color: var(--bg-input); display: none; 
+            line-height: 1.8; font-size: 13px; max-height: 260px; 
+            overflow-y: auto; border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .w-log { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.02); }
+        .highlight-red { color: var(--danger); font-weight: 700; }
+        .highlight-green { color: var(--success); font-weight: 700; }
+        .highlight-cyan { color: var(--primary); font-weight: 700; }
+        .highlight-orange { color: var(--warning); font-weight: 700; }
+        
+        .brief-box {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.08);
+            padding: 14px; border-radius: 12px; margin-bottom: 16px;
+        }
+
+        .calculator-section { display: none; }
+        .calculator-section.active { display: block; }
+    </style>
+</head>
+<body>
+
+<div class="game-layout">
+    <div class="profile-panel" id="profilePanel">
+        <div class="portrait-frame">
+            <img src="3601.jpg" alt="Operator">
+        </div>
+        <div class="operator-tag" id="opTag">SYSTEM READY</div>
+        <div class="operator-name">오퍼레이터</div>
+        <div class="status-badge" id="statusBadge">대기 중...</div>
+    </div>
+
+    <div class="control-panel">
+        <div class="tab-menu">
+            <button class="tab-btn active" onclick="switchTab('forward')">정방향 스킵</button>
+            <button class="tab-btn" onclick="switchTab('reverse')">역수 계산</button>
+        </div>
+
+        <div id="forward-section" class="calculator-section active">
+            <div class="input-group">
+                <label>CURRENT WAVE (세탁 완료 지점)</label>
+                <input type="number" id="waveInput" min="0" value="0">
+            </div>
+            <div class="input-group">
+                <label>INITIAL MOBS (잔여 물량)</label>
+                <input type="number" id="mobInput" min="0" value="0">
+            </div>
+            <button class="action-btn" onclick="simulate('forward')">EXECUTE SIMULATION</button>
+            <div id="result" class="result-box"></div>
+        </div>
+
+        <div id="reverse-section" class="calculator-section">
+            <div class="input-group">
+                <label>TARGET WAVE (목표 지점)</label>
+                <input type="number" id="targetWaveInput" min="1" value="27">
+            </div>
+            <button class="action-btn" onclick="simulate('reverse')">RUN BACKTRACKING</button>
+            <div id="resultReverse" class="result-box"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // [핵심 엔진 데이터 고정]
+    const waveData = {
+        1: { details: { normal: 3, accel: 2 }, duration: 25 },
+        2: { details: { normal: 4, armor: 3, accel: 2 }, duration: 28 },
+        3: { details: { normal: 6, accel: 2 }, duration: 24 },
+        4: { details: { normal: 6, heavy: 2, armor: 3, accel: 4 }, duration: 32 },
+        5: { details: { normal: 8, bomber: 3, accel: 2 }, duration: 30 },
+        6: { details: { normal: 10, heavy: 3, clone: 1, armor: 3, accel: 2 }, duration: 38 },
+        7: { details: { normal: 11, accel: 2 }, duration: 28 },
+        8: { details: { normal: 8, heavy: 3, clone: 1, armor: 2, accel: 7 }, duration: 42 },
+        9: { details: { normal: 13, bomber: 3, armor: 3, accel: 2 }, duration: 34 },
+        10: { details: { normal: 15, heavy: 4, clone: 1, accel: 2 }, duration: 36 },
+        11: { details: { normal: 22, bomber: 3, armor: 3, accel: 2 }, duration: 48 },
+        12: { details: { normal: 14, heavy: 5, clone: 1, bomber: 2, armor: 2, accel: 9 }, duration: 52 },
+        13: { details: { normal: 23, armor: 3, accel: 2 }, duration: 33 },
+        14: { details: { normal: 24, heavy: 5, clone: 1, armor: 3, accel: 2 }, duration: 55 },
+        15: { details: { normal: 21, bomber: 3, armor: 3, accel: 2 }, duration: 78 }
+    };
+
+    const LIMIT = 500;
+    const CYCLE_TIME = 33.5;
+
+    function switchTab(type) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.calculator-section').forEach(sec => sec.classList.remove('active'));
+        if(type === 'forward') {
+            document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            document.getElementById('forward-section').classList.add('active');
+        } else {
+            document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            document.getElementById('reverse-section').classList.add('active');
+        }
+    }
+
+    function getPattern(wave) {
+        let rem = wave % 15;
+        let index = rem === 0 ? 15 : rem;
+        let original = waveData[index];
+        let total = 0;
+        for (let key in original.details) { total += original.details[key]; }
+        return { total: total, duration: original.duration };
+    }
+
+    // 결과에 따라 좌측 캐릭터 프레임 색상을 변경하는 게임적 연출 추가
+    function updateProfileUI(status, text) {
+        const panel = document.getElementById('profilePanel');
+        const badge = document.getElementById('statusBadge');
+        const tag = document.getElementById('opTag');
+        
+        if (status === 'success') {
+            panel.style.setProperty('--panel-color', 'var(--success)');
+            panel.style.setProperty('--panel-glow', 'rgba(0, 255, 102, 0.25)');
+            badge.style.color = 'var(--success)';
+            tag.innerText = "MISSION CLEAR";
+        } else if (status === 'danger') {
+            panel.style.setProperty('--panel-color', 'var(--danger)');
+            panel.style.setProperty('--panel-glow', 'rgba(255, 51, 102, 0.25)');
+            badge.style.color = 'var(--danger)';
+            tag.innerText = "LINE BROKEN";
+        } else {
+            panel.style.setProperty('--panel-color', 'var(--primary)');
+            panel.style.setProperty('--panel-glow', 'rgba(0, 240, 255, 0.25)');
+            badge.style.color = 'var(--text-muted)';
+            tag.innerText = "SYSTEM READY";
+        }
+        badge.innerText = text;
+    }
+
+    function runSimulation(startWave, initialMobs, targetWave = null) {
+        let currentWave = startWave;
+        let currentMobs = initialMobs;
+        let activeSpawns = [];
+        let logs = [];
+        let isDead = false;
+
+        while (true) {
+            currentWave += 1;
+            let pattern = getPattern(currentWave);
+            activeSpawns.push({ waveNum: currentWave, total: pattern.total, timeRemaining: pattern.duration });
+            
+            let mobsAt30s = currentMobs;
+            activeSpawns.forEach(s => {
+                let spawnedRatio = Math.min(1, 30 / s.timeRemaining);
+                if (s.timeRemaining <= 0) spawnedRatio = 1;
+                mobsAt30s += Math.floor(s.total * spawnedRatio);
+            });
+
+            if (mobsAt30s >= LIMIT) {
+                isDead = true;
+                logs.push(`<div class="w-log"><span class="highlight-red">🚨 ${currentWave}W 피크 터짐: 30초 시점 ${mobsAt30s}마리 초과!</span></div>`);
+                break;
+            }
+
+            let mobsAt335s = currentMobs;
+            activeSpawns.forEach(s => {
+                let spawnedRatio = Math.min(1, CYCLE_TIME / s.timeRemaining);
+                if (s.timeRemaining <= 0) spawnedRatio = 1;
+                mobsAt335s += Math.floor(s.total * spawnedRatio);
+            });
+
+            let overLimitAtTransition = mobsAt335s >= LIMIT;
+
+            let totalSpawnedThisCycle = 0;
+            activeSpawns.forEach(s => {
+                let spawnedRatio = Math.min(1, CYCLE_TIME / s.timeRemaining);
+                let count = Math.floor(s.total * spawnedRatio);
+                totalSpawnedThisCycle += count;
+                s.total -= count;
+                s.timeRemaining -= CYCLE_TIME;
+            });
+
+            currentMobs += totalSpawnedThisCycle;
+            let overlapList = activeSpawns.map(s => s.waveNum + "W");
+            let transMessage = overLimitAtTransition ? ` <span class="highlight-orange">(33.5초 위험 임계치 도달)</span>` : "";
+            logs.push(`<div class="w-log">📦 <b>${currentWave}W 패스</b> ➡️ 중첩: <span class="highlight-cyan">[${overlapList.join(', ')}]</span> (필드: ${currentMobs})${transMessage}</div>`);
+
+            activeSpawns = activeSpawns.filter(s => s.timeRemaining > 0 && s.total > 0);
+
+            if (targetWave && currentWave >= targetWave - 1) break;
+            if (currentWave >= startWave + 100) break;
+        }
+
+        let finalSafeWave = isDead ? currentWave - 1 : currentWave;
+        return { finalSafeWave, logs, isDead };
+    }
+
+    function simulate(type) {
+        if (type === 'forward') {
+            let start = parseInt(document.getElementById('waveInput').value) || 0;
+            let mobs = parseInt(document.getElementById('mobInput').value) || 0;
+            let res = runSimulation(start, mobs);
+            
+            let html = `<div class="brief-box">🏁 <b>시뮬레이션 완료</b><br>최대 <span class="highlight-green">${res.finalSafeWave} 웨이브</span>까지 진입 가능 (${res.finalSafeWave - start}웹 연속 스킵)</div>`;
+            html += res.logs.join('');
+            
+            document.getElementById('result').innerHTML = html;
+            document.getElementById('result').style.display = 'block';
+
+            if (res.isDead) {
+                updateProfileUI('danger', `${res.finalSafeWave + 1}W에서 작전 실패`);
+            } else {
+                updateProfileUI('success', `안전 한도 통과`);
+            }
+        } else {
+            let target = parseInt(document.getElementById('targetWaveInput').value) || 27;
+            let bestStart = -1;
+
+            for (let testStart = target - 1; testStart >= 0; testStart--) {
+                let res = runSimulation(testStart, 0, target);
+                if (!res.isDead && res.finalSafeWave >= target - 1) {
+                    bestStart = testStart;
+                } else {
+                    break;
+                }
+            }
+
+            let html = "";
+            if (bestStart !== -1) {
+                html += `<div class="brief-box">🎯 <b>역산 경로 획득</b><br><b>${bestStart}W 완료 후</b>에 출발해야 가장 최적화된 풀킵이 가능합니다.</div>`;
+                updateProfileUI('success', `${bestStart}W 출발 추천`);
+            } else {
+                html += `<div class="brief-box" style="border-color:var(--danger);"><span class="highlight-red">❌ 연산 실패</span><br>목표 지점 진입 경로가 파괴되었습니다.</div>`;
+                updateProfileUI('danger', `진입 경로 없음`);
+            }
+
+            document.getElementById('resultReverse').innerHTML = html;
+            document.getElementById('resultReverse').style.display = 'block';
+        }
+    }
+</script>
+</body>
+</html>
+
